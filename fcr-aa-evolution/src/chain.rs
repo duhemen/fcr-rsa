@@ -1,0 +1,108 @@
+//! Chain — Rantai yang Hidup.
+//! Bukan Vec yang diam, tapi organisme yang tumbuh.
+
+use crate::LuCaReflection;
+use crate::ThreatVector;
+use crate::mind::LuCaMind;
+
+/// Satu mata rantai yang hidup. Bukan blok mati.
+/// Dia ingat dari mana dia lahir, dan kenapa dia lahir.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LuCaBlock {
+    pub index: u64,
+    pub prev_mix: u64,      // "DNA" dari blok sebelumnya
+    pub threat_mix: u64,    // ancaman saat dia lahir
+    pub engine_rounds: usize,
+    pub heartbeat: u64,     // detak jantungnya: epoch saat dia lahir
+}
+
+/// Rantai LUCA: bukan Vec yang diam, tapi organisme yang tumbuh.
+#[derive(Debug, Clone)]
+pub struct LuCaChain {
+    pub mind: LuCaMind,
+    pub blocks: Vec<LuCaBlock>,
+}
+
+impl LuCaChain {
+    pub fn new() -> Self {
+        Self { mind: LuCaMind::new(), blocks: Vec::new() }
+    }
+
+    /// Tambah 1 mata rantai yang HIDUP.
+    /// Lahir dari: blok sebelumnya + ancaman sekarang + ingatan LUCA.
+    /// Kalau Psi_gate menolak, rantai TIDAK putus — dia coba lahir lagi di epoch berikutnya.
+    pub fn append(&mut self, seed: &[u8; 32], threat: ThreatVector, epoch: u64) -> Option<LuCaBlock> {
+        let prev_mix = self.blocks.last().map(|b| b.threat_mix ^ b.engine_rounds as u64).unwrap_or(0);
+
+        // Seed rantai: seed + DNA blok sebelumnya, biar rantai nyambung
+        let mut chained_seed = *seed;
+        chained_seed[0..8].copy_from_slice(&(prev_mix ^ epoch).to_le_bytes());
+
+        let engine = self.mind.birth_and_remember(&chained_seed, threat, epoch)?;
+
+        let block = LuCaBlock {
+            index: self.blocks.len() as u64,
+            prev_mix,
+            threat_mix: engine.threat_mix,
+            engine_rounds: engine.rounds,
+            heartbeat: epoch,
+        };
+        self.blocks.push(block);
+        Some(block)
+    }
+
+    /// Detak jantung rantai: apakah rantai masih hidup?
+    /// Hidup = blok terakhir lahir belum terlalu lama dari epoch sekarang.
+    pub fn is_alive(&self, current_epoch: u64) -> bool {
+        match self.blocks.last() {
+            None => false,
+            Some(last) => current_epoch.wrapping_sub(last.heartbeat) <= 5,
+        }
+    }
+
+    /// Kesadaran rantai: LUCA tahu rantai-nya sehat atau tidak.
+    pub fn chain_reflection(&self) -> String {
+        let r: LuCaReflection = self.mind.reflect();
+        return format!(
+            "Rantai LUCA: {} blok | {} kelahiran | lulus {}% | risk rata-rata {} | tren {} | state {:?}",
+            self.blocks.len(),
+            r.recent_births,
+            r.pass_rate_percent,
+            r.avg_risk,
+            r.risk_trend,
+            r.state,
+        );
+    }
+}
+
+impl Default for LuCaChain {
+    fn default() -> Self { Self::new() }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ThreatVector;
+
+    #[test]
+    fn luca_chain_is_alive() {
+        let mut chain = LuCaChain::new();
+        let seed = [5u8; 32];
+
+        assert!(!chain.is_alive(0), "belum lahir = belum hidup");
+
+        chain.append(&seed, ThreatVector::calm(), 0);
+        chain.append(&seed, ThreatVector::from_risk(50, false, false), 1);
+        chain.append(&seed, ThreatVector::from_risk(85, true, false), 2);
+
+        assert_eq!(chain.blocks.len(), 3);
+        assert!(chain.is_alive(2), "baru lahir = hidup");
+        assert!(chain.is_alive(5), "3 epoch setelah lahir terakhir = masih hidup");
+        assert!(!chain.is_alive(20), "lama tidak lahir lagi = dianggap mati");
+
+        assert_eq!(chain.blocks[1].prev_mix, chain.blocks[0].threat_mix ^ chain.blocks[0].engine_rounds as u64);
+
+        let s = chain.chain_reflection();
+        assert!(s.contains("3 blok"));
+    }
+}

@@ -5,7 +5,7 @@
 //! tanpa nambah dependency. Nanti naik ke ChaCha20 di ESPE v1.
 //! Sifat yang dijaga di v0: deterministik, bolak-balik eksak, kunci salah -> E_t rusak.
 
-use crate::{mix_u64, EvolvedEngine};
+use crate::{EvolvedEngine, engine::mix_u64};
 /// E_t dikemas jadi 40 byte, urutan tetap:
 /// rounds(8) + rot1(4) + rot2(4) + fib_a(8) + fib_b(8) + threat_mix(8)
 fn espe_encode(engine: &EvolvedEngine) -> [u8; 40] {
