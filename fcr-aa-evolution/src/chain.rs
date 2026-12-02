@@ -51,6 +51,21 @@ impl LuCaChain {
         Some(block)
     }
 
+    pub fn append_guarded(
+        &mut self,
+        seed: &[u8; 32],
+        threat: ThreatVector,
+        epoch: u64,
+        trace_id: u64,
+    ) -> Option<LuCaBlock> {
+        if self.mind.is_quarantined(trace_id) {
+            return None;
+        }
+        return self.append(seed, threat, epoch);
+    }
+
+
+
     /// Detak jantung rantai: apakah rantai masih hidup?
     /// Hidup = blok terakhir lahir belum terlalu lama dari epoch sekarang.
     pub fn is_alive(&self, current_epoch: u64) -> bool {
@@ -104,5 +119,24 @@ mod tests {
 
         let s = chain.chain_reflection();
         assert!(s.contains("3 blok"));
+    }
+
+    #[test]
+    fn luca_chain_rejects_quarantined_trace() {
+        let mut chain = LuCaChain::new();
+        let seed = [7u8; 32];
+
+        // Penyerang 555 ketahuan jahat, imun trip canary.
+        chain.mind.sense_threat(90, 555);
+        assert!(chain.mind.is_quarantined(555));
+
+        // Blok dari penyerang yang dikarantina harus ditolak.
+        let rejected = chain.append_guarded(&seed, ThreatVector::calm(), 0, 555);
+        assert!(rejected.is_none());
+            println!("LUCA IMUN: trace 555 ditolak, karantina = {}", chain.mind.is_quarantined(555));
+        // Blok dari orang baik, trace lain, harus tetap diterima.
+        let accepted = chain.append_guarded(&seed, ThreatVector::calm(), 1, 556);
+        assert!(accepted.is_some());
+            println!("LUCA IMUN: trace 556 diterima, karantina = {}", chain.mind.is_quarantined(556));
     }
 }

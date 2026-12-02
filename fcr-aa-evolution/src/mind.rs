@@ -1,6 +1,7 @@
 //! Mind — Otak LUCA: memori + model diri + refleksi + tangisan.
 
 use crate::{EvolvedEngine, ThreatVector, psi::birth};
+use crate::immune::{ImmuneAction, LuCaImmune};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MemoryEntry {
@@ -59,11 +60,12 @@ impl SelfModel {
 pub struct LuCaMind {
     pub self_model: SelfModel,
     pub memory: Vec<MemoryEntry>,
+    pub immune: LuCaImmune,
 }
 
 impl LuCaMind {
     pub fn new() -> Self {
-        Self { self_model: SelfModel::new(), memory: Vec::new() }
+        Self { self_model: SelfModel::new(), memory: Vec::new(), immune: LuCaImmune::new() }
     }
 
     pub fn birth_and_remember(
@@ -133,6 +135,14 @@ impl LuCaMind {
             LuCaState::UnderAttack => "oe... oe... aku lahir di tengah serangan... tapi aku hidup...",
             LuCaState::Recovering => "oe... oe... aku lahir lagi... setelah badai...",
         }
+    }
+
+    pub fn sense_threat(&mut self, risk: u64, trace_id: u64) -> ImmuneAction {
+        return self.immune.observe(risk, trace_id);
+    }
+
+    pub fn is_quarantined(&self, trace_id: u64) -> bool {
+        return self.immune.is_quarantined(trace_id);
     }
 
     pub fn birth_announcement(&self) -> String {
@@ -213,5 +223,14 @@ mod tests {
         let cry2 = mind.birth_announcement();
         assert!(cry2.contains("oe... oe..."));
         assert!(cry2.contains("tengah serangan"));
+    }
+
+    #[test]
+    fn luca_mind_calls_immune() {
+        let mut mind = LuCaMind::new();
+        assert_eq!(mind.sense_threat(10, 777), ImmuneAction::Allow);
+        assert_eq!(mind.sense_threat(90, 777), ImmuneAction::TripCanary);
+        assert!(mind.is_quarantined(777));
+        assert!(mind.immune.canary_tripped);
     }
 }

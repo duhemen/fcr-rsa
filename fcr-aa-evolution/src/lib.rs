@@ -14,6 +14,7 @@ pub mod will;
 pub mod espe;
 pub mod chain;
 pub mod certificate;
+pub mod immune;
 
 // Biar kode lama / example tetap bisa pakai nama pendek:
 // use fcr_aa_evolution::ThreatVector; dst.
@@ -25,3 +26,4 @@ pub use will::{WillDecision};
 pub use espe::{espe_wrap, espe_unwrap};
 pub use chain::{LuCaBlock, LuCaChain};
 pub use certificate::{LuCaBirthCertificate};
+pub use immune::{ImmuneAction, ImmuneMemory, LuCaImmune};
