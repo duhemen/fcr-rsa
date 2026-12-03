@@ -15,6 +15,7 @@ pub mod espe;
 pub mod chain;
 pub mod certificate;
 pub mod immune;
+pub mod learn;
 
 // Biar kode lama / example tetap bisa pakai nama pendek:
 // use fcr_aa_evolution::ThreatVector; dst.
@@ -28,3 +29,4 @@ pub use espe::{espe_wrap, espe_unwrap, espe_hash, espe_wrap_v1, espe_unwrap_v1, 
 pub use chain::{LuCaBlock, LuCaChain};
 pub use certificate::{LuCaBirthCertificate};
 pub use immune::{ImmuneAction, ImmuneMemory, LuCaImmune};
+pub use learn::{Antibody, EpisodicMemory, Episode, WeismannFilter, distill, learn_from};

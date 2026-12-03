@@ -2,6 +2,7 @@
 
 use crate::{EvolvedEngine, ThreatVector, psi::birth};
 use crate::immune::{ImmuneAction, LuCaImmune};
+use crate::learn::{Antibody, EpisodicMemory, WeismannFilter};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MemoryEntry {
@@ -61,11 +62,21 @@ pub struct LuCaMind {
     pub self_model: SelfModel,
     pub memory: Vec<MemoryEntry>,
     pub immune: LuCaImmune,
+    pub learner: EpisodicMemory,
+    pub weismann: WeismannFilter,
+    pub antibodies_learned: Vec<Antibody>,
 }
 
 impl LuCaMind {
     pub fn new() -> Self {
-        Self { self_model: SelfModel::new(), memory: Vec::new(), immune: LuCaImmune::new() }
+        Self {
+            self_model: SelfModel::new(),
+            memory: Vec::new(),
+            immune: LuCaImmune::new(),
+            learner: EpisodicMemory::new(100),
+            weismann: WeismannFilter::default(),
+            antibodies_learned: Vec::new(),
+        }
     }
 
     pub fn birth_and_remember(
@@ -138,7 +149,54 @@ impl LuCaMind {
     }
 
     pub fn sense_threat(&mut self, risk: u64, trace_id: u64) -> ImmuneAction {
+        // Langkah F: belajar dulu, baru imun bereaksi.
+        // kind dari risk, biar nyambung sama immune.rs yang pakai u64.
+        let kind = if risk >= 85 {
+            "canary"
+        } else if risk >= 50 {
+            "tamper"
+        } else if risk >= 25 {
+            "watch"
+        } else {
+            "noise"
+        };
+        let trace_str = trace_id.to_string();
+        let threat_u8 = risk.min(100) as u8;
+        self.learn_from_attack(&trace_str, threat_u8, kind);
         return self.immune.observe(risk, trace_id);
+    }
+
+    /// Langkah F: catat serangan -> saring Weismann -> distilasi jadi antibodi.
+    /// Dipanggil otomatis dari sense_threat, jadi mind tidak lupa belajar.
+    pub fn learn_from_attack(&mut self, trace_id: &str, threat_level: u8, kind: &str) -> Vec<Antibody> {
+        let fresh = crate::learn::learn_from(
+            &mut self.learner,
+            &self.weismann,
+            trace_id,
+            threat_level,
+            kind,
+        );
+        // Simpan antibodi baru, jangan duplikat per kind.
+        for ab in fresh.iter() {
+            if let Some(old) = self.antibodies_learned.iter_mut().find(|x| x.kind == ab.kind) {
+                *old = ab.clone();
+            } else {
+                self.antibodies_learned.push(ab.clone());
+            }
+        }
+        fresh
+    }
+
+    pub fn defend_and_morph(
+        &mut self,
+        seed: &[u8; 32],
+        epoch: u64,
+        risk: u64,
+        trace_id: u64,
+    ) -> (ImmuneAction, EvolvedEngine) {
+        let action = self.sense_threat(risk, trace_id);
+        let engine = EvolvedEngine::morph_on_immune(seed, epoch, action);
+        return (action, engine);
     }
 
     pub fn is_quarantined(&self, trace_id: u64) -> bool {
@@ -232,5 +290,41 @@ mod tests {
         assert_eq!(mind.sense_threat(90, 777), ImmuneAction::TripCanary);
         assert!(mind.is_quarantined(777));
         assert!(mind.immune.canary_tripped);
+    }
+
+    #[test]
+    fn luca_mind_defends_and_morphs() {
+        let mut mind = LuCaMind::new();
+        let seed = [3u8; 32];
+
+        // Orang baik: Allow, engine tenang.
+        let (action_good, engine_good) = mind.defend_and_morph(&seed, 0, 10, 111);
+        assert_eq!(action_good, ImmuneAction::Allow);
+
+        // Penyerang: TripCanary, engine harus ganti bentuk.
+        let (action_bad, engine_bad) = mind.defend_and_morph(&seed, 0, 90, 888);
+        assert_eq!(action_bad, ImmuneAction::TripCanary);
+        assert!(mind.is_quarantined(888));
+        assert_ne!(engine_good.threat_mix, engine_bad.threat_mix);
+    }
+
+        #[test]
+    fn luca_mind_belajar_antibodi_setelah_diserang_berulang() {
+        let mut mind = LuCaMind::new();
+        // Serang 1x pakai trace beda biar tidak ke-quarantine dulu, tapi belum jadi antibodi.
+        // Kita pakai learn langsung biar fokus ke Langkah F.
+        let ab1 = mind.learn_from_attack("9001", 80, "replay");
+        assert!(ab1.is_empty());
+        // Serang ke-2 pola sama -> jadi antibodi.
+        let ab2 = mind.learn_from_attack("9001", 80, "replay");
+        assert_eq!(ab2.len(), 1);
+        assert_eq!(ab2[0].kind, "replay");
+        assert_eq!(mind.antibodies_learned.len(), 1);
+        // Noise kecil tidak boleh jadi antibodi.
+        let mut mind2 = LuCaMind::new();
+        mind2.learn_from_attack("noise-1", 10, "noise");
+        let ab_noise = mind2.learn_from_attack("noise-1", 10, "noise");
+        assert!(ab_noise.is_empty());
+        assert!(mind2.antibodies_learned.is_empty());
     }
 }
