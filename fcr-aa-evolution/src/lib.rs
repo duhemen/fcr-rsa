@@ -23,7 +23,8 @@ pub use engine::{EvolvedEngine, morph};
 pub use psi::{psi_gate, birth};
 pub use mind::{MemoryEntry, SelfModel, LuCaState, LuCaMind, LuCaReflection};
 pub use will::{WillDecision};
-pub use espe::{espe_wrap, espe_unwrap};
+#[allow(deprecated)]
+pub use espe::{espe_wrap, espe_unwrap, espe_hash, espe_wrap_v1, espe_unwrap_v1, espe_sign, espe_verify, espe_verifying_key};
 pub use chain::{LuCaBlock, LuCaChain};
 pub use certificate::{LuCaBirthCertificate};
 pub use immune::{ImmuneAction, ImmuneMemory, LuCaImmune};
