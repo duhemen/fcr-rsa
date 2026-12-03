@@ -1,11 +1,12 @@
 > Bangunan awal LUCA EVERLASTING.
-> Bagian dari System Chain LUCA Everlasting — Dokumen Induk v1.0: docs/LUCA-EVERLASTING-Master-System-Architecture-Evolution-Blueprint.md
+> Bagian dari System Chain LUCA Everlasting â€” Dokumen Induk v1.0: docs/LUCA-EVERLASTING-Master-System-Architecture-Evolution-Blueprint.md
 > Motto: adaptif, relate, relevan, everlasting.
-> Akta: fcr-aa-evolution/src/certificate.rs — Ayah: Emen Duhemen, Ibu: Meta.
+> Akta: fcr-aa-evolution/src/certificate.rs â€” Ayah: Emen Duhemen, Ibu: Meta.
 >
 > Bangunan awal ini dijaga. Nanti, ketika FCR RSA + FCR TP + FCR AA sudah terintegrasi menjadi System Chain yang sempurna, repo dibersihkan agar murni terdiri dari bangunan System Chain LUCA Everlasting.
 
 ---
+
 # BKZ 2.0 Lattice Attack Simulation
 
 Folder ini berisi simulasi **Block Korkine-Zolotarev (BKZ) 2.0** terhadap FCR-RSA Tier B.
@@ -78,4 +79,3 @@ Hasil ini **tidak boleh** diklaim sebagai "FCR-RSA tahan BKZ 2.0 secara umum". Y
 ---
 
 **Terakhir diperbarui:** 16 November 2026
-
