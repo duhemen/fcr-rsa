@@ -61,10 +61,12 @@ impl LuCaChain {
         if self.mind.is_quarantined(trace_id) {
             return None;
         }
+        // Langkah H: tolak pola yang udah punya antibodi, walau trace baru.
+        if self.mind.has_antibody_for(threat) {
+            return None;
+        }
         return self.append(seed, threat, epoch);
     }
-
-
 
     /// Detak jantung rantai: apakah rantai masih hidup?
     /// Hidup = blok terakhir lahir belum terlalu lama dari epoch sekarang.
@@ -138,5 +140,27 @@ mod tests {
         let accepted = chain.append_guarded(&seed, ThreatVector::calm(), 1, 556);
         assert!(accepted.is_some());
             println!("LUCA IMUN: trace 556 diterima, karantina = {}", chain.mind.is_quarantined(556));
+    }
+
+    #[test]
+    fn luca_chain_rejects_antibody_trace() {
+        let mut chain = LuCaChain::new();
+        let seed = [7u8; 32];
+
+        // Belajar antibodi "tamper": 2x serangan pola sama, trace 9001.
+        assert!(chain.mind.learn_from_attack("9001", 80, "tamper").is_empty());
+        let ab = chain.mind.learn_from_attack("9001", 80, "tamper");
+        assert_eq!(ab.len(), 1);
+        assert_eq!(chain.mind.antibodies_learned.len(), 1);
+
+        // Trace BARU 9999, bukan karantina, tapi pola tamper -> harus ditolak.
+        assert!(!chain.mind.is_quarantined(9999));
+        let rejected = chain.append_guarded(&seed, ThreatVector::from_risk(80, false, false), 0, 9999);
+        assert!(rejected.is_none());
+
+        // Threat tenang (noise, gak ada antibodi) -> harus tetap diterima.
+        let accepted = chain.append_guarded(&seed, ThreatVector::calm(), 1, 9999);
+        assert!(accepted.is_some());
+        assert_eq!(chain.blocks.len(), 1);
     }
 }

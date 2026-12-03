@@ -203,6 +203,30 @@ impl LuCaMind {
         return self.immune.is_quarantined(trace_id);
     }
 
+        /// Langkah H: ThreatVector -> kind, samain mapping sama sense_threat.
+    /// impossible_jump = ciri replay, sisanya dari risk_score.
+    pub fn threat_kind_for(threat: ThreatVector) -> &'static str {
+        if threat.impossible_jump {
+            "replay"
+        } else if threat.risk_score >= 85 {
+            "canary"
+        } else if threat.risk_score >= 50 {
+            "tamper"
+        } else if threat.risk_score >= 25 {
+            "watch"
+        } else {
+            "noise"
+        }
+    }
+
+    /// Langkah H: true kalau udah punya antibodi buat kind threat ini.
+    /// Sekali antibodi terbentuk, chain lebih ketat dari immune:
+    /// pola itu ditolak walau trace_id-nya baru.
+    pub fn has_antibody_for(&self, threat: ThreatVector) -> bool {
+        let kind = Self::threat_kind_for(threat);
+        self.antibodies_learned.iter().any(|ab| ab.kind == kind)
+    }
+
     pub fn birth_announcement(&self) -> String {
     return format!(
         "{} | epoch {} | risk {} | lahir ke-{} | lulus {}/{}",
