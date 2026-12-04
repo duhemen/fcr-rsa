@@ -24,6 +24,9 @@ pub mod dna;
 pub mod sim_report;
 pub mod sim_scenario;
 pub mod sim;
+pub mod sim_brutal;
+pub mod sim_brutal_scenario;
+pub mod sim_brutal_report;
 
 // Biar kode lama / example tetap bisa pakai nama pendek:
 // use fcr_aa_evolution::ThreatVector; dst.
@@ -49,3 +52,7 @@ pub use dna::{DnaProfile, DnaVault, hash32};
  pub use sim::{SimOutcome, verify_chain, run_all, run_adaptif, run_relate, run_relevan, run_everlasting, run_ai_cryptanalyst, classify_protection, Protection};
  pub use sim_scenario::SimScenario;
  pub use sim_report::{format_outcome, format_report};
+
+ pub use sim_brutal::{BrutalOutcome, run_all_brutal, run_superposisi, run_asi_adaptive, run_hndl, run_collusion, run_chaos};
+ pub use sim_brutal_scenario::{BrutalScenario, all_brutal_scenarios};
+ pub use sim_brutal_report::{format_brutal_outcome, format_brutal_report};
