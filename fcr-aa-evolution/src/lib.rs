@@ -21,6 +21,9 @@ pub mod gate;
 pub mod orchestrator;
 pub mod chronometric;
 pub mod dna;
+pub mod sim_report;
+pub mod sim_scenario;
+pub mod sim;
 
 // Biar kode lama / example tetap bisa pakai nama pendek:
 // use fcr_aa_evolution::ThreatVector; dst.
@@ -42,3 +45,7 @@ pub use gate::{GateEvidence, independent_gate_check};
 pub use orchestrator::{TpSignal, TpSignalKind, LuCaOrchestrator, OrchestratorAction, OrchestratorOutcome, OrchestratorDecision};
 pub use chronometric::{ChronometricStamp, ChronometricChain};
 pub use dna::{DnaProfile, DnaVault, hash32};
+
+ pub use sim::{SimOutcome, verify_chain, run_all, run_adaptif, run_relate, run_relevan, run_everlasting, run_ai_cryptanalyst, classify_protection, Protection};
+ pub use sim_scenario::SimScenario;
+ pub use sim_report::{format_outcome, format_report};
