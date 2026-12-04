@@ -58,14 +58,22 @@ impl LuCaChain {
         epoch: u64,
         trace_id: u64,
     ) -> Option<LuCaBlock> {
+        // Langkah I: tiap penolakan ikut belajar, biar jadi antibodi baru.
         if self.mind.is_quarantined(trace_id) {
+            self.mind.learn_from_rejection(threat, trace_id);
             return None;
         }
         // Langkah H: tolak pola yang udah punya antibodi, walau trace baru.
         if self.mind.has_antibody_for(threat) {
+            self.mind.learn_from_rejection(threat, trace_id);
             return None;
         }
-        return self.append(seed, threat, epoch);
+        let result = self.append(seed, threat, epoch);
+        if result.is_none() {
+            // Psi gate nolak kelahiran -> itu juga penolakan, ikut belajar.
+            self.mind.learn_from_rejection(threat, trace_id);
+        }
+        return result;
     }
 
     /// Detak jantung rantai: apakah rantai masih hidup?
@@ -162,5 +170,46 @@ mod tests {
         let accepted = chain.append_guarded(&seed, ThreatVector::calm(), 1, 9999);
         assert!(accepted.is_some());
         assert_eq!(chain.blocks.len(), 1);
+    }
+
+    #[test]
+    fn luca_chain_learns_antibody_from_rejection() {
+        let mut chain = LuCaChain::new();
+        let seed = [7u8; 32];
+        let tamper = ThreatVector::from_risk(80, false, false);
+
+        // Karantina 2 trace beda, biar penolakan terjadi 2x pola sama.
+        chain.mind.sense_threat(90, 111);
+        chain.mind.sense_threat(90, 222);
+        assert!(chain.mind.is_quarantined(111));
+        assert!(chain.mind.is_quarantined(222));
+
+        // Ditolak 1x -> belum jadi antibodi tamper.
+        assert!(chain.append_guarded(&seed, tamper, 0, 111).is_none());
+        assert!(!chain.mind.has_antibody_for(tamper));
+
+        // Ditolak 2x, trace beda tapi pola sama -> antibodi tamper jadi.
+        assert!(chain.append_guarded(&seed, tamper, 1, 222).is_none());
+        assert!(chain.mind.has_antibody_for(tamper));
+
+        // Trace BARU 9999, bukan karantina, tapi pola tamper -> tetap ditolak.
+        assert!(!chain.mind.is_quarantined(9999));
+        assert!(chain.append_guarded(&seed, tamper, 2, 9999).is_none());
+
+        // Calm tetap diterima.
+        assert!(chain.append_guarded(&seed, ThreatVector::calm(), 3, 9999).is_some());
+    }
+
+    #[test]
+    fn luca_sense_threat_vector_knows_replay() {
+        let mut chain = LuCaChain::new();
+        // impossible_jump harus kebaca replay, bukan tamper.
+        // Pakai risk 80 biar lolos Weismann Filter (>= 50).
+        // Risk 10 sengaja dibuang sebagai noise, itu benar.
+        let threat = ThreatVector::from_risk(80, true, false);
+        assert_eq!(LuCaMind::threat_kind_for(threat), "replay");
+        chain.mind.sense_threat_from_vector(threat, 777);
+        chain.mind.sense_threat_from_vector(threat, 777);
+        assert!(chain.mind.has_antibody_for(threat));
     }
 }

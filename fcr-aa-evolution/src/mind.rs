@@ -149,21 +149,30 @@ impl LuCaMind {
     }
 
     pub fn sense_threat(&mut self, risk: u64, trace_id: u64) -> ImmuneAction {
-        // Langkah F: belajar dulu, baru imun bereaksi.
-        // kind dari risk, biar nyambung sama immune.rs yang pakai u64.
-        let kind = if risk >= 85 {
-            "canary"
-        } else if risk >= 50 {
-            "tamper"
-        } else if risk >= 25 {
-            "watch"
-        } else {
-            "noise"
-        };
+        // Wrapper lama: tanpa ThreatVector, impossible_jump dianggap false.
+        let threat = ThreatVector::from_risk(risk.min(100) as u32, false, false);
+        return self.sense_threat_from_vector(threat, trace_id);
+    }
+
+    /// Langkah I: sense_threat yang kenal ThreatVector.
+    /// impossible_jump -> "replay", sisanya dari risk_score.
+    /// Samain mapping sama threat_kind_for().
+    pub fn sense_threat_from_vector(&mut self, threat: ThreatVector, trace_id: u64) -> ImmuneAction {
+        let kind = Self::threat_kind_for(threat);
         let trace_str = trace_id.to_string();
-        let threat_u8 = risk.min(100) as u8;
+        let threat_u8 = threat.risk_score.min(100) as u8;
         self.learn_from_attack(&trace_str, threat_u8, kind);
-        return self.immune.observe(risk, trace_id);
+        return self.immune.observe(threat.risk_score as u64, trace_id);
+    }
+
+    /// Langkah I: belajar dari penolakan.
+    /// Kunci stabil per kind: "rejected:tamper", bukan trace_id mentah.
+    /// Jadi penyerang ganti trace_id pun, 2x pola sama tetap jadi antibodi.
+    pub fn learn_from_rejection(&mut self, threat: ThreatVector, _trace_id: u64) -> Vec<Antibody> {
+        let kind = Self::threat_kind_for(threat);
+        let key = format!("rejected:{kind}");
+        let threat_u8 = threat.risk_score.min(100) as u8;
+        return self.learn_from_attack(&key, threat_u8, kind);
     }
 
     /// Langkah F: catat serangan -> saring Weismann -> distilasi jadi antibodi.
@@ -203,7 +212,7 @@ impl LuCaMind {
         return self.immune.is_quarantined(trace_id);
     }
 
-        /// Langkah H: ThreatVector -> kind, samain mapping sama sense_threat.
+    /// Langkah H: ThreatVector -> kind, samain mapping sama sense_threat.
     /// impossible_jump = ciri replay, sisanya dari risk_score.
     pub fn threat_kind_for(threat: ThreatVector) -> &'static str {
         if threat.impossible_jump {
