@@ -19,6 +19,7 @@ pub mod learn;
 pub mod heartbeat;
 pub mod gate;
 pub mod orchestrator;
+pub mod chronometric;
 
 // Biar kode lama / example tetap bisa pakai nama pendek:
 // use fcr_aa_evolution::ThreatVector; dst.
@@ -38,3 +39,4 @@ pub use heartbeat::{HeartbeatBeat, HeartbeatChain};
 pub use gate::{GateEvidence, independent_gate_check};
 
 pub use orchestrator::{TpSignal, TpSignalKind, LuCaOrchestrator, OrchestratorAction, OrchestratorOutcome, OrchestratorDecision};
+pub use chronometric::{ChronometricStamp, ChronometricChain};
