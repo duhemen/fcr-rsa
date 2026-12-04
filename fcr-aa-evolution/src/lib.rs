@@ -16,6 +16,8 @@ pub mod chain;
 pub mod certificate;
 pub mod immune;
 pub mod learn;
+pub mod heartbeat;
+pub mod gate;
 
 // Biar kode lama / example tetap bisa pakai nama pendek:
 // use fcr_aa_evolution::ThreatVector; dst.
@@ -30,3 +32,6 @@ pub use chain::{LuCaBlock, LuCaChain};
 pub use certificate::{LuCaBirthCertificate};
 pub use immune::{ImmuneAction, ImmuneMemory, LuCaImmune};
 pub use learn::{Antibody, EpisodicMemory, Episode, WeismannFilter, distill, learn_from};
+
+pub use heartbeat::{HeartbeatBeat, HeartbeatChain};
+pub use gate::{GateEvidence, independent_gate_check};
