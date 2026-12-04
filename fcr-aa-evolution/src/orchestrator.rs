@@ -60,17 +60,34 @@ pub struct OrchestratorOutcome {
     pub will: WillDecision,
     pub action: OrchestratorAction,
     pub state: LuCaState,
+    pub lineage_id: u64,
+}
+
+/// Jejak keputusan Fase 9 - Decision Lineage, bisa dibuktikan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OrchestratorDecision {
+    pub lineage_id: u64,
+    pub kind: TpSignalKind,
+    pub risk_score: u32,
+    pub action: OrchestratorAction,
+    pub state: LuCaState,
 }
 
 /// Orchestrator: bungkus LuCaMind, satu pintu masuk sinyal TP.
 pub struct LuCaOrchestrator {
     pub mind: LuCaMind,
     pub perceived_total: u64,
+    pub decision_log: Vec<OrchestratorDecision>,
 }
 
 impl LuCaOrchestrator {
     pub fn new() -> Self {
-        Self { mind: LuCaMind::new(), perceived_total: 0 }
+        Self { mind: LuCaMind::new(), perceived_total: 0, decision_log: Vec::new() }
+    }
+
+    /// Fase 9: baca jejak keputusan, untuk audit produksi.
+    pub fn decision_history(&self) -> &[OrchestratorDecision] {
+        &self.decision_log
     }
 
     /// PERCEIVE (Fase 8, poin 2): terima sinyal TP, putuskan aksi.
@@ -95,7 +112,9 @@ impl LuCaOrchestrator {
         } else {
             OrchestratorAction::Proceed
         };
-        OrchestratorOutcome { threat, will, action, state }
+        let lineage_id = self.perceived_total;
+        self.decision_log.push(OrchestratorDecision { lineage_id, kind: signal.kind, risk_score: threat.risk_score, action, state });
+        OrchestratorOutcome { threat, will, action, state, lineage_id }
     }
 }
 
@@ -146,6 +165,35 @@ mod tests {
         let mut o = LuCaOrchestrator::new();
         let out = o.perceive(TpSignal::compatibility(true));
         assert_eq!(out.action, OrchestratorAction::Proceed);
+    }
+
+    #[test]
+    fn fase9_lineage_tercatat() {
+        let mut o = LuCaOrchestrator::new();
+        let out1 = o.perceive(TpSignal::threat(5));
+        let out2 = o.perceive(TpSignal::anomaly(true, false));
+        assert_eq!(out1.lineage_id, 1);
+        assert_eq!(out2.lineage_id, 2);
+        assert_eq!(o.decision_history().len(), 2);
+        assert_eq!(o.decision_history()[0].action, OrchestratorAction::Proceed);
+        assert_eq!(o.decision_history()[1].risk_score, 45);
+    }
+
+    #[test]
+    fn fase9_drf_beda_dari_morph() {
+        let mut o = LuCaOrchestrator::new();
+        let out = o.perceive(TpSignal::anomaly(true, false));
+        assert!(matches!(out.action, OrchestratorAction::Morph | OrchestratorAction::Drf));
+        assert_eq!(o.decision_history()[0].lineage_id, out.lineage_id);
+    }
+
+    #[test]
+    fn fase9_defer_punya_lineage() {
+        let mut o = LuCaOrchestrator::new();
+        let out = o.perceive(TpSignal::anomaly(false, true));
+        assert_eq!(out.action, OrchestratorAction::Defer);
+        assert_eq!(o.decision_history().len(), 1);
+        assert_eq!(o.decision_history()[0].state, LuCaState::UnderAttack);
     }
 
     #[test]

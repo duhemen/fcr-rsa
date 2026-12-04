@@ -37,4 +37,4 @@ pub use learn::{Antibody, EpisodicMemory, Episode, WeismannFilter, distill, lear
 pub use heartbeat::{HeartbeatBeat, HeartbeatChain};
 pub use gate::{GateEvidence, independent_gate_check};
 
-pub use orchestrator::{TpSignal, TpSignalKind, LuCaOrchestrator, OrchestratorAction, OrchestratorOutcome};
+pub use orchestrator::{TpSignal, TpSignalKind, LuCaOrchestrator, OrchestratorAction, OrchestratorOutcome, OrchestratorDecision};
