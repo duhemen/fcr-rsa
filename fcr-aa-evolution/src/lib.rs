@@ -60,3 +60,6 @@ pub use dna::{DnaProfile, DnaVault, hash32};
 pub mod sim_brutal3;
 
 pub mod sim_brutal4;
+pub mod sim_brutal5;
+pub mod sim_brutal5b;
+pub mod sim_brutal5c;
