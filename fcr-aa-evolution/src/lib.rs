@@ -56,3 +56,5 @@ pub use dna::{DnaProfile, DnaVault, hash32};
  pub use sim_brutal::{BrutalOutcome, run_all_brutal, run_superposisi, run_asi_adaptive, run_hndl, run_collusion, run_chaos};
  pub use sim_brutal_scenario::{BrutalScenario, all_brutal_scenarios};
  pub use sim_brutal_report::{format_brutal_outcome, format_brutal_report};
+
+pub mod sim_brutal3;
