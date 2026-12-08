@@ -113,7 +113,7 @@ mod tests {
     }
 
     #[test]
-    fn pelaku_nyicil_pelan_tetap_picU_rotasi_otomatis_setelah_ambang() {
+    fn pelaku_nyicil_pelan_tetap_picu_rotasi_otomatis_setelah_ambang() {
         let mut p = penjaga_awal();
         // Pelaku nyicil: 1 anomali, jeda, 1 lagi, jeda, 1 lagi. Bukan ledakan.
         for _ in 0..3 {
