@@ -68,3 +68,4 @@ pub mod sim_brutal6;
 pub mod sim_brutal7;
 
 pub mod sim_brutal8;
+pub mod sim_brutal9;
